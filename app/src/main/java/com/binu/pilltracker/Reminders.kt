@@ -19,8 +19,14 @@ const val EXTRA_TIME = "scheduled"
 const val EXTRA_NAG = "nag"
 
 object Reminders {
-    const val CHANNEL = "doses"
-    const val CHANNEL_REFILL = "refills"
+    private const val CHANNEL = "doses"
+    private const val CHANNEL_HIDDEN = "doses_hidden"
+    private const val CHANNEL_REFILL = "refills"
+    private const val CHANNEL_REFILL_HIDDEN = "refills_hidden"
+
+    // A channel set to private makes Android hide details on the lock screen whatever the phone-wide setting is.
+    private fun doseChannel() = if (Store.data.value.prefs.hideOnLock) CHANNEL_HIDDEN else CHANNEL
+    private fun refillChannel() = if (Store.data.value.prefs.hideOnLock) CHANNEL_REFILL_HIDDEN else CHANNEL_REFILL
     const val ACTION_DUE = "com.binu.pilltracker.DUE"
     const val ACTION_REMIND = "com.binu.pilltracker.REMIND"
     const val ACTION_TAKE = "com.binu.pilltracker.TAKE"
@@ -34,17 +40,25 @@ object Reminders {
         // Old channels forced details onto the lock screen; channels can't be changed, so replace them.
         nm.deleteNotificationChannel("dose_reminders")
         nm.deleteNotificationChannel("refill")
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Dose reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+        fun dose(id: String, name: String, hidden: Boolean) =
+            NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Reminders to take your medication"
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 400, 250, 400)
+                if (hidden) lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
             }
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_REFILL, "Refill warnings", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        fun refill(id: String, name: String, hidden: Boolean) =
+            NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "When a medication is running low"
+                if (hidden) lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
             }
+        nm.createNotificationChannels(
+            listOf(
+                dose(CHANNEL_HIDDEN, "Dose reminders (details hidden on lock screen)", true),
+                dose(CHANNEL, "Dose reminders (details shown on lock screen)", false),
+                refill(CHANNEL_REFILL_HIDDEN, "Refill warnings (details hidden on lock screen)", true),
+                refill(CHANNEL_REFILL, "Refill warnings (details shown on lock screen)", false),
+            )
         )
     }
 
@@ -135,7 +149,7 @@ object Reminders {
         val snoozeAct = act(ACTION_SNOOZE)
         val skip = act(ACTION_SKIP)
         // What the lock screen shows when details are hidden.
-        val public = NotificationCompat.Builder(ctx, CHANNEL)
+        val public = NotificationCompat.Builder(ctx, doseChannel())
             .setSmallIcon(R.drawable.ic_stat_pill)
             .setColor(MedColors[0].toArgb())
             .setContentTitle("Medication reminder")
@@ -147,7 +161,7 @@ object Reminders {
             .addAction(0, "Snooze $snooze min", snoozeAct)
             .addAction(0, "Skip", skip)
             .build()
-        val n = NotificationCompat.Builder(ctx, CHANNEL)
+        val n = NotificationCompat.Builder(ctx, doseChannel())
             .setSmallIcon(R.drawable.ic_stat_pill)
             .setColor(MedColors[med.color.mod(MedColors.size)].toArgb())
             .setContentTitle("Time to take ${med.name}")
@@ -174,7 +188,7 @@ object Reminders {
     fun showLow(ctx: Context, med: Med) {
         if (!canNotify(ctx)) return
         val left = med.stock ?: return
-        val n = NotificationCompat.Builder(ctx, CHANNEL_REFILL)
+        val n = NotificationCompat.Builder(ctx, refillChannel())
             .setSmallIcon(R.drawable.ic_stat_pill)
             .setContentTitle("Running low on ${med.name}")
             .setContentText("Only ${fmtNum(left)} ${formLabel(med.form, left)} left. Time to refill.")
@@ -183,7 +197,7 @@ object Reminders {
                 else NotificationCompat.VISIBILITY_PUBLIC
             )
             .setPublicVersion(
-                NotificationCompat.Builder(ctx, CHANNEL_REFILL)
+                NotificationCompat.Builder(ctx, refillChannel())
                     .setSmallIcon(R.drawable.ic_stat_pill)
                     .setContentTitle("Refill reminder")
                     .setContentText("A medication is running low. Unlock to see details.")
