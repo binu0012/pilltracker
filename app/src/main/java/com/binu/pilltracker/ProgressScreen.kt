@@ -20,8 +20,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HighlightOff
 import androidx.compose.material.icons.filled.Medication
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.QuestionMark
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -88,7 +88,7 @@ private fun dayState(data: AppData, med: Med, day: LocalDate, now: Long): DaySta
         taken == ds.size -> DayState.TAKEN
         pending > 0 && taken + pending + skipped == ds.size -> if (taken > 0) DayState.PARTIAL else DayState.PENDING
         taken > 0 -> DayState.PARTIAL
-        skipped == ds.size -> DayState.SKIPPED
+        skipped > 0 && skipped + pending == ds.size -> DayState.SKIPPED
         else -> DayState.MISSED
     }
 }
@@ -149,8 +149,8 @@ private fun DayDot(state: DayState) {
         }
         DayState.TAKEN -> Circle(taken, Icons.Filled.Check, Color(0xFF0B2A22))
         DayState.PARTIAL -> Circle(DueAmber, Icons.Filled.Check, Color.White)
-        DayState.MISSED -> Circle(MissedRed.copy(alpha = 0.2f), Icons.Filled.Close, MissedRed)
-        DayState.SKIPPED -> Circle(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), Icons.Filled.Remove, SkipGrey)
+        DayState.MISSED -> Circle(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), Icons.Filled.QuestionMark, SkipGrey)
+        DayState.SKIPPED -> Circle(MissedRed.copy(alpha = 0.22f), Icons.Filled.Close, MissedRed)
         DayState.PENDING -> Box(
             Modifier.size(size).border(3.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape),
             contentAlignment = Alignment.Center,
@@ -277,9 +277,9 @@ private fun HistoryRow(item: DoseItem, now: Long, showName: Boolean, shape: Shap
     val taken = takenColor()
     val (icon, color) = when {
         log?.status == DoseStatus.TAKEN -> Icons.Filled.CheckCircleOutline to taken
-        log?.status == DoseStatus.SKIPPED -> Icons.Filled.RemoveCircleOutline to SkipGrey
+        log?.status == DoseStatus.SKIPPED -> Icons.Filled.HighlightOff to MissedRed
         log == null && item.scheduled > now -> Icons.Filled.Schedule to MaterialTheme.colorScheme.onSurfaceVariant
-        else -> Icons.Filled.HighlightOff to MissedRed
+        else -> Icons.AutoMirrored.Filled.HelpOutline to SkipGrey
     }
     val amount = log?.amount ?: item.med.amount
     val amountText = "${fmtNum(amount)} ${formLabel(item.med.form, amount)}" + if (log?.asNeeded == true) " · as needed" else ""

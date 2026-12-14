@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Medication
@@ -176,8 +177,8 @@ private fun DoseCard(d: DoseItem, now: Long, onClick: () -> Unit, onTake: () -> 
             }
             when (d.log?.status) {
                 DoseStatus.TAKEN -> Icon(Icons.Filled.CheckCircle, "Taken", tint = TakenGreen, modifier = Modifier.size(40.dp))
-                DoseStatus.SKIPPED -> Icon(Icons.Filled.Cancel, "Skipped", tint = SkipGrey, modifier = Modifier.size(40.dp))
-                DoseStatus.MISSED -> Icon(Icons.Filled.Cancel, "Missed", tint = MissedRed, modifier = Modifier.size(40.dp))
+                DoseStatus.SKIPPED -> Icon(Icons.Filled.Cancel, "Skipped", tint = MissedRed, modifier = Modifier.size(40.dp))
+                DoseStatus.MISSED -> Icon(Icons.AutoMirrored.Filled.Help, "Not confirmed", tint = SkipGrey, modifier = Modifier.size(40.dp))
                 null -> FilledTonalIconButton(onClick = onTake, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Check, "Mark as taken")
                 }
@@ -232,8 +233,8 @@ private fun DoseDialog(d: DoseItem, onDismiss: () -> Unit) {
                 Text("Scheduled for ${relativeDay(Schedules.toDate(d.scheduled)).lowercase().replaceFirstChar { it.uppercase() }} at ${fmtTime(d.scheduled)}")
                 if (log != null) {
                     if (log.status == DoseStatus.TAKEN) Text("Taken at ${fmtTime(log.at)}", color = TakenGreen, fontWeight = FontWeight.SemiBold)
-                    else if (log.status == DoseStatus.SKIPPED) Text("Skipped", color = SkipGrey, fontWeight = FontWeight.SemiBold)
-                    else Text("Missed", color = MissedRed, fontWeight = FontWeight.SemiBold)
+                    else if (log.status == DoseStatus.SKIPPED) Text("Skipped", color = MissedRed, fontWeight = FontWeight.SemiBold)
+                    else Text("Not confirmed", color = SkipGrey, fontWeight = FontWeight.SemiBold)
                 }
                 if (d.med.notes.isNotBlank()) {
                     Text(d.med.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

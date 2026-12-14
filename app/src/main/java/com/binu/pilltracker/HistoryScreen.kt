@@ -50,7 +50,8 @@ private fun adherence(data: AppData, days: Int, now: Long): Int? {
 private fun dayColor(st: DayStats, day: LocalDate): Color? = when {
     st.due == 0 -> null
     st.taken == st.due -> TakenGreen
-    st.taken == 0 && st.skipped == 0 && day.isBefore(LocalDate.now()) -> MissedRed
+    st.taken == 0 && st.skipped == st.due -> MissedRed
+    st.taken == 0 && day.isBefore(LocalDate.now()) -> SkipGrey
     else -> DueAmber
 }
 
@@ -155,7 +156,8 @@ fun HistoryScreen(data: AppData, onOpenMed: (Int) -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                         Legend(TakenGreen, "All taken")
                         Legend(DueAmber, "Some")
-                        Legend(MissedRed, "Missed")
+                        Legend(MissedRed, "Skipped")
+                        Legend(SkipGrey, "Not confirmed")
                     }
                 }
             }
