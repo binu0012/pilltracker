@@ -19,8 +19,8 @@ const val EXTRA_TIME = "scheduled"
 const val EXTRA_NAG = "nag"
 
 object Reminders {
-    const val CHANNEL = "dose_reminders"
-    const val CHANNEL_REFILL = "refill"
+    const val CHANNEL = "doses"
+    const val CHANNEL_REFILL = "refills"
     const val ACTION_DUE = "com.binu.pilltracker.DUE"
     const val ACTION_REMIND = "com.binu.pilltracker.REMIND"
     const val ACTION_TAKE = "com.binu.pilltracker.TAKE"
@@ -31,12 +31,14 @@ object Reminders {
 
     fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        // Old channels forced details onto the lock screen; channels can't be changed, so replace them.
+        nm.deleteNotificationChannel("dose_reminders")
+        nm.deleteNotificationChannel("refill")
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Dose reminders", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Reminders to take your medication"
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 400, 250, 400)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
         )
         nm.createNotificationChannel(
@@ -125,9 +127,26 @@ object Reminders {
                 .putExtra(EXTRA_TIME, scheduled),
             FLAGS,
         )
-        val snooze = Store.data.value.prefs.snoozeMin
+        val prefs = Store.data.value.prefs
+        val snooze = prefs.snoozeMin
         val text = "${doseText(med)} · due ${fmtTime(scheduled)}"
         val big = if (med.notes.isBlank()) text else "$text\n${med.notes}"
+        val take = act(ACTION_TAKE)
+        val snoozeAct = act(ACTION_SNOOZE)
+        val skip = act(ACTION_SKIP)
+        // What the lock screen shows when details are hidden.
+        val public = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_pill)
+            .setColor(MedColors[0].toArgb())
+            .setContentTitle("Medication reminder")
+            .setContentText("A dose is due at ${fmtTime(scheduled)}. Unlock to see details.")
+            .setWhen(scheduled)
+            .setShowWhen(true)
+            .setContentIntent(openApp(ctx))
+            .addAction(0, "Taken", take)
+            .addAction(0, "Snooze $snooze min", snoozeAct)
+            .addAction(0, "Skip", skip)
+            .build()
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_pill)
             .setColor(MedColors[med.color.mod(MedColors.size)].toArgb())
@@ -136,14 +155,15 @@ object Reminders {
             .setStyle(NotificationCompat.BigTextStyle().bigText(big))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(if (prefs.hideOnLock) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
+            .setPublicVersion(public)
             .setWhen(scheduled)
             .setShowWhen(true)
             .setContentIntent(openApp(ctx))
             .setAutoCancel(false)
-            .addAction(0, "Taken", act(ACTION_TAKE))
-            .addAction(0, "Snooze $snooze min", act(ACTION_SNOOZE))
-            .addAction(0, "Skip", act(ACTION_SKIP))
+            .addAction(0, "Taken", take)
+            .addAction(0, "Snooze $snooze min", snoozeAct)
+            .addAction(0, "Skip", skip)
             .build()
         try {
             NotificationManagerCompat.from(ctx).notify(notifId(med.id, scheduled), n)
@@ -158,6 +178,17 @@ object Reminders {
             .setSmallIcon(R.drawable.ic_stat_pill)
             .setContentTitle("Running low on ${med.name}")
             .setContentText("Only ${fmtNum(left)} ${formLabel(med.form, left)} left. Time to refill.")
+            .setVisibility(
+                if (Store.data.value.prefs.hideOnLock) NotificationCompat.VISIBILITY_PRIVATE
+                else NotificationCompat.VISIBILITY_PUBLIC
+            )
+            .setPublicVersion(
+                NotificationCompat.Builder(ctx, CHANNEL_REFILL)
+                    .setSmallIcon(R.drawable.ic_stat_pill)
+                    .setContentTitle("Refill reminder")
+                    .setContentText("A medication is running low. Unlock to see details.")
+                    .build()
+            )
             .setContentIntent(openApp(ctx))
             .setAutoCancel(true)
             .build()

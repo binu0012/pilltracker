@@ -99,6 +99,17 @@ fun SettingsScreen(data: AppData, onClose: () -> Unit) {
                     Store.setPrefs { it.copy(nagMax = v) }
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Hide details on lock screen", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Reminders say a dose is due without naming the medication until you unlock",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = p.hideOnLock, onCheckedChange = { v -> Store.setPrefs { it.copy(hideOnLock = v) } })
+            }
             OutlinedButton(onClick = { Reminders.showTest(ctx) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Send a test reminder")
             }

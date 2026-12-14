@@ -55,6 +55,7 @@ data class Prefs(
     val snoozeMin: Int = 10,
     val nagMin: Int = 15,
     val nagMax: Int = 3,
+    val hideOnLock: Boolean = true,
 )
 
 data class AppData(
@@ -154,6 +155,7 @@ fun AppData.toJson(): JSONObject = JSONObject().apply {
         put("snoozeMin", prefs.snoozeMin)
         put("nagMin", prefs.nagMin)
         put("nagMax", prefs.nagMax)
+        put("hideOnLock", prefs.hideOnLock)
     })
     put("nextId", nextId)
 }
@@ -168,6 +170,7 @@ fun appDataFrom(o: JSONObject): AppData {
         snoozeMin = p.optInt("snoozeMin", 10),
         nagMin = p.optInt("nagMin", 15),
         nagMax = p.optInt("nagMax", 3),
+        hideOnLock = p.optBoolean("hideOnLock", true),
     )
     val nextId = maxOf(o.optInt("nextId", 1), (meds.maxOfOrNull { it.id } ?: 0) + 1)
     return AppData(meds, logs, prefs, nextId)
