@@ -101,6 +101,7 @@ fun statusOf(d: DoseItem, now: Long): Pair<String, Color> {
     return when {
         log != null && log.status == DoseStatus.TAKEN -> "Taken at ${fmtTime(log.at)}" to TakenGreen
         log != null && log.status == DoseStatus.SKIPPED -> "Skipped" to SkipGrey
+        log != null && log.status == DoseStatus.MISSED -> "Missed" to MissedRed
         d.scheduled > now -> "Upcoming" to MaterialTheme.colorScheme.onSurfaceVariant
         now - d.scheduled < 2 * 3_600_000L -> "Due now" to DueAmber
         else -> "Missed" to MissedRed

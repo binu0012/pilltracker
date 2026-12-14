@@ -66,9 +66,12 @@ fun SettingsScreen(data: AppData, onClose: () -> Unit) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
-                val text = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-                appDataFrom(JSONObject(text))
-            }.onSuccess { pendingImport = it }.onFailure { toast(ctx, "That file isn't a PillTracker backup") }
+                val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                val csv = MyTherapyImport.extractCsv(bytes)
+                if (csv != null) MyTherapyImport.parse(csv) else appDataFrom(JSONObject(bytes.decodeToString()))
+            }.onSuccess { pendingImport = it }.onFailure {
+                toast(ctx, "That file isn't a PillTracker backup or MyTherapy export")
+            }
         }
     }
 
@@ -139,7 +142,7 @@ fun SettingsScreen(data: AppData, onClose: () -> Unit) {
 
             SectionTitle("Backup")
             Text(
-                "Save your medications and history to a file, for example before switching phones.",
+                "Save your medications and history to a file, for example before switching phones. Import also accepts a MyTherapy export (the zip or the CSV inside it).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -147,7 +150,7 @@ fun SettingsScreen(data: AppData, onClose: () -> Unit) {
                 OutlinedButton(onClick = { exportLauncher.launch("pilltracker-backup-${LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) {
                     Text("Export")
                 }
-                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
                     Text("Import")
                 }
             }
@@ -194,17 +197,22 @@ fun SettingsScreen(data: AppData, onClose: () -> Unit) {
     pendingImport?.let { imported ->
         AlertDialog(
             onDismissRequest = { pendingImport = null },
-            title = { Text("Restore this backup?") },
+            title = { Text("Import this file?") },
             text = {
-                Text("It has ${imported.meds.size} medications and ${imported.logs.size} history entries. Everything currently in the app will be replaced.")
+                val on = imported.meds.count { it.active }
+                Text(
+                    "It has ${imported.meds.size} medications and ${imported.logs.size} history entries" +
+                        (if (on > 0) ", with reminders on for $on of them" else "") +
+                        ". Everything currently in the app will be replaced."
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
                     Store.replaceAll(imported)
                     Reminders.rescheduleAll(ctx)
                     pendingImport = null
-                    toast(ctx, "Backup restored")
-                }) { Text("Restore") }
+                    toast(ctx, "Imported")
+                }) { Text("Import") }
             },
             dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel") } },
         )

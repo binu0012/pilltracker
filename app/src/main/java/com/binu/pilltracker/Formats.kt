@@ -21,7 +21,7 @@ fun fmtNum(d: Double): String =
     else String.format(Locale.US, "%.2f", d).trimEnd('0').trimEnd('.')
 
 fun formLabel(form: String, amount: Double): String =
-    if (amount == 1.0 || form == "ml") form else form + "s"
+    if (amount == 1.0 || form == "ml" || form == "mg") form else form + "s"
 
 fun doseText(m: Med): String =
     listOf("${fmtNum(m.amount)} ${formLabel(m.form, m.amount)}", m.strength.trim())
@@ -59,10 +59,23 @@ data class DoseItem(val med: Med, val scheduled: Long, val log: DoseLog?)
 /** Scheduled doses for a day, with whatever was logged for them. */
 fun dosesOn(data: AppData, day: LocalDate): List<DoseItem> {
     val logs = data.logs.filter { !it.asNeeded }.associateBy { it.medId to it.scheduled }
-    return data.meds.flatMap { m ->
-        Schedules.occurrencesOn(m, day).mapNotNull { t ->
+    val medsById = data.meds.associateBy { it.id }
+    val seen = HashSet<Pair<Int, Long>>()
+    val out = mutableListOf<DoseItem>()
+    for (m in data.meds) {
+        for (t in Schedules.occurrencesOn(m, day)) {
             val log = logs[m.id to t]
-            if (m.active || log != null) DoseItem(m, t, log) else null
+            if (m.active || log != null) {
+                out += DoseItem(m, t, log)
+                seen += m.id to t
+            }
         }
-    }.sortedWith(compareBy({ it.scheduled }, { it.med.name.lowercase() }))
+    }
+    // Logged doses that don't match the current schedule (old times, imported history).
+    for (l in logs.values) {
+        if ((l.medId to l.scheduled) in seen) continue
+        val m = medsById[l.medId] ?: continue
+        if (Schedules.toDate(l.scheduled) == day) out += DoseItem(m, l.scheduled, l)
+    }
+    return out.sortedWith(compareBy({ it.scheduled }, { it.med.name.lowercase() }))
 }

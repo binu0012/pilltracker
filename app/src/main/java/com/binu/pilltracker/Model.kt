@@ -39,7 +39,7 @@ data class Med(
     val active: Boolean = true,
 )
 
-enum class DoseStatus { TAKEN, SKIPPED }
+enum class DoseStatus { TAKEN, SKIPPED, MISSED }
 
 data class DoseLog(
     val medId: Int,
@@ -64,7 +64,7 @@ data class AppData(
     val nextId: Int = 1,
 )
 
-val Forms = listOf("pill", "tablet", "capsule", "ml", "drop", "puff", "spray", "injection", "patch", "sachet", "unit")
+val Forms = listOf("pill", "tablet", "capsule", "ml", "drop", "puff", "spray", "injection", "patch", "sachet", "unit", "mg", "minute")
 
 // ---------- JSON ----------
 
