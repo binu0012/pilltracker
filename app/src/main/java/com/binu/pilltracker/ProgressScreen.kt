@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -46,11 +48,18 @@ private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 @Composable
 fun ProgressScreen(data: AppData, onOpenMed: (Int) -> Unit) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Remember Charts or List across tab switches and app restarts.
+    val ctx = LocalContext.current
+    val ui = remember { ctx.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    var tab by remember { mutableIntStateOf(ui.getInt("progressTab", 0)) }
+    fun pick(i: Int) {
+        tab = i
+        ui.edit().putInt("progressTab", i).apply()
+    }
     Column(Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("CHARTS", fontWeight = FontWeight.SemiBold) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("LIST", fontWeight = FontWeight.SemiBold) })
+            Tab(selected = tab == 0, onClick = { pick(0) }, text = { Text("CHARTS", fontWeight = FontWeight.SemiBold) })
+            Tab(selected = tab == 1, onClick = { pick(1) }, text = { Text("LIST", fontWeight = FontWeight.SemiBold) })
         }
         Box(Modifier.weight(1f)) {
             if (tab == 0) HistoryScreen(data, onOpenMed) else AllHistoryList(data)
