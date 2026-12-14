@@ -2,6 +2,14 @@
 
 package com.binu.pilltracker
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.view.HapticFeedbackConstants
+import android.view.View
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -105,5 +113,26 @@ fun statusOf(d: DoseItem, now: Long): Pair<String, Color> {
         d.scheduled > now -> "Upcoming" to MaterialTheme.colorScheme.onSurfaceVariant
         now - d.scheduled < 2 * 3_600_000L -> "Due now" to DueAmber
         else -> "Not confirmed" to SkipGrey
+    }
+}
+
+/** A short confirm tap when a dose is marked as taken in the app. */
+fun confirmHaptic(view: View) {
+    view.performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+    )
+}
+
+/** The same feel from a notification button, where there's no view to tap. */
+fun confirmVibrate(ctx: Context) {
+    runCatching {
+        val v: Vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            ctx.getSystemService(VibratorManager::class.java).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            ctx.getSystemService(Vibrator::class.java)
+        }
+        if (Build.VERSION.SDK_INT >= 29) v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK))
+        else v.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 }

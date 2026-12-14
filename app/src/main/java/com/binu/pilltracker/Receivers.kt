@@ -48,7 +48,10 @@ class ActionReceiver : BroadcastReceiver() {
         val medId = intent.getIntExtra(EXTRA_MED, -1)
         val scheduled = intent.getLongExtra(EXTRA_TIME, 0L)
         when (intent.action) {
-            Reminders.ACTION_TAKE -> Reminders.resolve(context, medId, scheduled, DoseStatus.TAKEN)
+            Reminders.ACTION_TAKE -> {
+                confirmVibrate(context)
+                Reminders.resolve(context, medId, scheduled, DoseStatus.TAKEN)
+            }
             Reminders.ACTION_SKIP -> Reminders.resolve(context, medId, scheduled, DoseStatus.SKIPPED)
             Reminders.ACTION_SNOOZE -> {
                 NotificationManagerCompat.from(context).cancel(Reminders.notifId(medId, scheduled))

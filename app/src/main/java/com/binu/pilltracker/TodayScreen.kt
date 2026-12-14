@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -30,6 +31,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun TodayScreen(data: AppData, onAddMed: () -> Unit) {
     val ctx = LocalContext.current
+    val view = LocalView.current
     var dayNum by rememberSaveable { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     val day = LocalDate.ofEpochDay(dayNum)
     val isToday = day == LocalDate.now()
@@ -95,7 +97,10 @@ fun TodayScreen(data: AppData, onAddMed: () -> Unit) {
                     DoseCard(
                         d, now,
                         onClick = { selected = d },
-                        onTake = { Reminders.resolve(ctx, d.med.id, d.scheduled, DoseStatus.TAKEN) },
+                        onTake = {
+                            confirmHaptic(view)
+                            Reminders.resolve(ctx, d.med.id, d.scheduled, DoseStatus.TAKEN)
+                        },
                     )
                 }
             }
@@ -190,6 +195,7 @@ private fun DoseCard(d: DoseItem, now: Long, onClick: () -> Unit, onTake: () -> 
 @Composable
 private fun AsNeededCard(m: Med, logs: List<DoseLog>, day: LocalDate) {
     val ctx = LocalContext.current
+    val view = LocalView.current
     val todays = logs.filter { it.asNeeded && it.medId == m.id && Schedules.toDate(it.at) == day }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -209,7 +215,7 @@ private fun AsNeededCard(m: Med, logs: List<DoseLog>, day: LocalDate) {
                     color = if (todays.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else TakenGreen,
                 )
             }
-            FilledTonalButton(onClick = { Reminders.takeAsNeeded(ctx, m.id) }) { Text("Take") }
+            FilledTonalButton(onClick = { confirmHaptic(view); Reminders.takeAsNeeded(ctx, m.id) }) { Text("Take") }
         }
     }
 }
@@ -234,7 +240,9 @@ fun DoseDialog(d: DoseItem, onDismiss: () -> Unit) {
     }
     val data by Store.data.collectAsState()
     val log = data.logs.firstOrNull { it.medId == d.med.id && it.scheduled == d.scheduled && !it.asNeeded }
+    val view = LocalView.current
     fun set(status: DoseStatus?) {
+        if (status == DoseStatus.TAKEN) confirmHaptic(view)
         Reminders.resolve(ctx, d.med.id, d.scheduled, status)
         onDismiss()
     }
