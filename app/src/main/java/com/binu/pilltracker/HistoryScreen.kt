@@ -55,7 +55,7 @@ private fun dayColor(st: DayStats, day: LocalDate): Color? = when {
 }
 
 @Composable
-fun HistoryScreen(data: AppData) {
+fun HistoryScreen(data: AppData, onOpenMed: (Int) -> Unit) {
     val today = LocalDate.now()
     var month by rememberSaveable { mutableLongStateOf(today.withDayOfMonth(1).toEpochDay()) }
     var selDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
@@ -77,6 +77,8 @@ fun HistoryScreen(data: AppData) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val cardMeds = weekMeds(data, now)
+        items(cardMeds, key = { "w${it.id}" }) { m -> WeekCard(m, data, now) { onOpenMed(m.id) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard("Last 7 days", week, Modifier.weight(1f))

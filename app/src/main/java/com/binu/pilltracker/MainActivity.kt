@@ -16,7 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -49,6 +49,7 @@ fun App() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<Med?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var historyMed by rememberSaveable { mutableStateOf<Int?>(null) }
     var update by remember { mutableStateOf<Long?>(null) }
     var downloading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -70,6 +71,12 @@ fun App() {
         EditMedScreen(med, onClose = { editing = null })
         return
     }
+    val hm = historyMed
+    if (hm != null) {
+        BackHandler { historyMed = null }
+        MedHistoryScreen(hm, data, onClose = { historyMed = null }, onEdit = { m -> historyMed = null; editing = m })
+        return
+    }
     if (showSettings) {
         BackHandler { showSettings = false }
         SettingsScreen(data, onClose = { showSettings = false })
@@ -79,7 +86,7 @@ fun App() {
     val tabs = listOf(
         Triple("Today", Icons.Filled.Today, "Today"),
         Triple("Medications", Icons.Filled.Medication, "Meds"),
-        Triple("History", Icons.Filled.CalendarMonth, "History"),
+        Triple("Progress", Icons.Filled.BarChart, "Progress"),
     )
 
     Scaffold(
@@ -141,7 +148,7 @@ fun App() {
                 when (tab) {
                     0 -> TodayScreen(data, onAddMed = { editing = Med(id = 0, name = "") })
                     1 -> MedsScreen(data) { editing = it }
-                    else -> HistoryScreen(data)
+                    else -> ProgressScreen(data, onOpenMed = { historyMed = it })
                 }
             }
         }
