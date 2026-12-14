@@ -68,6 +68,8 @@ fun HistoryScreen(data: AppData, onOpenMed: (Int) -> Unit) {
     val week = remember(data) { adherence(data, 7, now) }
     val month30 = remember(data) { adherence(data, 30, now) }
     val sel = LocalDate.ofEpochDay(selDay)
+    var selected by remember { mutableStateOf<DoseItem?>(null) }
+    selected?.let { DoseDialog(it) { selected = null } }
     val selDoses = remember(data, selDay) { dosesOn(data, sel).filter { it.scheduled <= now || it.log != null } }
     val selAsNeeded = remember(data, selDay) {
         data.logs.filter { it.asNeeded && Schedules.toDate(it.at) == sel }.sortedBy { it.at }
@@ -177,6 +179,7 @@ fun HistoryScreen(data: AppData, onOpenMed: (Int) -> Unit) {
         items(selDoses, key = { "h${it.med.id}@${it.scheduled}" }) { d ->
             val (label, color) = statusOf(d, now)
             ListItem(
+                modifier = Modifier.clickable { selected = d },
                 leadingContent = { MedBadge(d.med, 40.dp) },
                 headlineContent = { Text(d.med.name, fontWeight = FontWeight.SemiBold) },
                 supportingContent = { Text("${fmtTime(d.scheduled)} · ${doseText(d.med)}") },
@@ -189,9 +192,7 @@ fun HistoryScreen(data: AppData, onOpenMed: (Int) -> Unit) {
                 leadingContent = { MedBadge(med, 40.dp) },
                 headlineContent = { Text(med.name, fontWeight = FontWeight.SemiBold) },
                 supportingContent = { Text("${fmtTime(l.at)} · as needed") },
-                trailingContent = {
-                    TextButton(onClick = { Store.removeLog(l) }) { Text("Remove") }
-                },
+                modifier = Modifier.clickable { selected = DoseItem(med, l.scheduled, l) },
             )
         }
     }

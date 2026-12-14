@@ -4,6 +4,7 @@ package com.binu.pilltracker
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -188,6 +189,8 @@ fun MedHistoryScreen(medId: Int, data: AppData, onClose: () -> Unit, onEdit: (Me
     val med = data.meds.firstOrNull { it.id == medId }
     val now = remember(data) { System.currentTimeMillis() }
     val entries = remember(data, medId) { med?.let { medHistory(data, it, now) } ?: emptyList() }
+    var selected by remember { mutableStateOf<DoseItem?>(null) }
+    selected?.let { DoseDialog(it) { selected = null } }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -220,7 +223,7 @@ fun MedHistoryScreen(medId: Int, data: AppData, onClose: () -> Unit, onEdit: (Me
             if (entries.isEmpty()) {
                 item { Text("Nothing recorded yet.", modifier = Modifier.padding(vertical = 24.dp)) }
             }
-            historyGroups(entries, now, showName = false)
+            historyGroups(entries, now, showName = false) { selected = it }
         }
     }
 }
@@ -229,6 +232,8 @@ fun MedHistoryScreen(medId: Int, data: AppData, onClose: () -> Unit, onEdit: (Me
 private fun AllHistoryList(data: AppData) {
     val now = remember(data) { System.currentTimeMillis() }
     val entries = remember(data) { data.meds.flatMap { medHistory(data, it, now) }.sortedByDescending { it.scheduled } }
+    var selected by remember { mutableStateOf<DoseItem?>(null) }
+    selected?.let { DoseDialog(it) { selected = null } }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
@@ -243,11 +248,11 @@ private fun AllHistoryList(data: AppData) {
                 )
             }
         }
-        historyGroups(entries, now, showName = true)
+        historyGroups(entries, now, showName = true) { selected = it }
     }
 }
 
-private fun LazyListScope.historyGroups(entries: List<DoseItem>, now: Long, showName: Boolean) {
+private fun LazyListScope.historyGroups(entries: List<DoseItem>, now: Long, showName: Boolean, onClick: (DoseItem) -> Unit) {
     entries.groupBy { YearMonth.from(Schedules.toDate(it.scheduled)) }.forEach { (ym, list) ->
         item(key = "m$ym") {
             Text(
@@ -266,13 +271,13 @@ private fun LazyListScope.historyGroups(entries: List<DoseItem>, now: Long, show
                 i == list.lastIndex -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
                 else -> RectangleShape
             }
-            HistoryRow(item, now, showName, shape, divider = i != list.lastIndex)
+            HistoryRow(item, now, showName, shape, divider = i != list.lastIndex) { onClick(item) }
         }
     }
 }
 
 @Composable
-private fun HistoryRow(item: DoseItem, now: Long, showName: Boolean, shape: Shape, divider: Boolean) {
+private fun HistoryRow(item: DoseItem, now: Long, showName: Boolean, shape: Shape, divider: Boolean, onClick: () -> Unit) {
     val log = item.log
     val taken = takenColor()
     val (icon, color) = when {
@@ -284,7 +289,7 @@ private fun HistoryRow(item: DoseItem, now: Long, showName: Boolean, shape: Shap
     val amount = log?.amount ?: item.med.amount
     val amountText = "${fmtNum(amount)} ${formLabel(item.med.form, amount)}" + if (log?.asNeeded == true) " · as needed" else ""
     val dateText = Schedules.toDate(item.scheduled).format(longDateFmt)
-    Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow).clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(

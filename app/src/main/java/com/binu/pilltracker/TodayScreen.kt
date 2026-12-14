@@ -215,8 +215,23 @@ private fun AsNeededCard(m: Med, logs: List<DoseLog>, day: LocalDate) {
 }
 
 @Composable
-private fun DoseDialog(d: DoseItem, onDismiss: () -> Unit) {
+fun DoseDialog(d: DoseItem, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val asNeeded = d.log?.asNeeded == true
+    if (asNeeded) {
+        val l = d.log!!
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = { MedBadge(d.med) },
+            title = { Text(d.med.name) },
+            text = { Text("Taken as needed on ${Schedules.toDate(l.at).format(DateTimeFormatter.ofPattern("EEE, MMM d"))} at ${fmtTime(l.at)}.") },
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+            dismissButton = {
+                TextButton(onClick = { Store.removeLog(l); onDismiss() }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+            },
+        )
+        return
+    }
     val data by Store.data.collectAsState()
     val log = data.logs.firstOrNull { it.medId == d.med.id && it.scheduled == d.scheduled && !it.asNeeded }
     fun set(status: DoseStatus?) {
@@ -230,7 +245,7 @@ private fun DoseDialog(d: DoseItem, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(doseText(d.med), style = MaterialTheme.typography.bodyLarge)
-                Text("Scheduled for ${relativeDay(Schedules.toDate(d.scheduled)).lowercase().replaceFirstChar { it.uppercase() }} at ${fmtTime(d.scheduled)}")
+                Text("Scheduled for ${relativeDay(Schedules.toDate(d.scheduled))} at ${fmtTime(d.scheduled)}")
                 if (log != null) {
                     if (log.status == DoseStatus.TAKEN) Text("Taken at ${fmtTime(log.at)}", color = TakenGreen, fontWeight = FontWeight.SemiBold)
                     else if (log.status == DoseStatus.SKIPPED) Text("Skipped", color = MissedRed, fontWeight = FontWeight.SemiBold)
@@ -242,12 +257,12 @@ private fun DoseDialog(d: DoseItem, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (log?.status != DoseStatus.TAKEN) TextButton(onClick = { set(DoseStatus.TAKEN) }) { Text("Take") }
+            if (log?.status != DoseStatus.TAKEN) TextButton(onClick = { set(DoseStatus.TAKEN) }) { Text("Mark taken") }
         },
         dismissButton = {
             Row {
-                if (log != null) TextButton(onClick = { set(null) }) { Text("Undo") }
-                if (log?.status != DoseStatus.SKIPPED) TextButton(onClick = { set(DoseStatus.SKIPPED) }) { Text("Skip") }
+                if (log != null) TextButton(onClick = { set(null) }) { Text("Clear") }
+                if (log?.status != DoseStatus.SKIPPED) TextButton(onClick = { set(DoseStatus.SKIPPED) }) { Text("Mark skipped") }
             }
         },
     )

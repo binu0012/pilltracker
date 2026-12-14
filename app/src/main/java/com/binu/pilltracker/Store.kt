@@ -81,7 +81,10 @@ object Store {
             var delta = 0.0
             if (old?.status == DoseStatus.TAKEN) delta += old.amount
             if (status != null) {
-                logs = logs + DoseLog(medId, scheduled, status, System.currentTimeMillis(), med.amount)
+                val now = System.currentTimeMillis()
+                // Marking an old dose after the fact: record it at its scheduled time, not now.
+                val at = if (now - scheduled > 2 * 3_600_000L) scheduled else now
+                logs = logs + DoseLog(medId, scheduled, status, at, med.amount)
                 if (status == DoseStatus.TAKEN) delta -= med.amount
             }
             val newMed = withStock(med, delta)
